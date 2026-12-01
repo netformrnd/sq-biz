@@ -50,7 +50,9 @@ const LeaveModule = {
     half:       { label: '반차',      hours: 4,   days: 0.5 },
     quarter:    { label: '반반차',    hours: 2,   days: 0.25 },
     // 임산부 정기건강진단(태아검진) — 근로기준법 제74조의2, 유급 → 연차 미차감(days:0)
-    prenatal:   { label: '태아검진',  hours: 8,   days: 0 }
+    prenatal:   { label: '태아검진',  hours: 8,   days: 0 },
+    // 건강검진 — 회사 포상(반차), 유급 → 연차 미차감(days:0)
+    checkup:    { label: '건강검진(포상)', hours: 4, days: 0 }
   },
 
   async init(container) {
@@ -550,6 +552,14 @@ const LeaveModule = {
             <div>
               <div style="font-weight:600;">태아검진 <span class="text-xs" style="color:#14b8a6;">(임산부 정기건강진단)</span></div>
               <div class="text-xs text-muted">연차 미차감 · 유급 (근로기준법 제74조의2)</div>
+            </div>
+          </label>
+          <label style="display:flex;align-items:center;gap:10px;padding:10px 12px;border:1.5px solid var(--color-border);border-radius:8px;cursor:pointer;" class="leave-type-opt">
+            <input type="radio" name="leaveType" value="checkup" onchange="LeaveModule._onTypeChange()">
+            <span style="width:10px;height:10px;background:#f472b6;border-radius:50%;"></span>
+            <div>
+              <div style="font-weight:600;">건강검진(포상)</div>
+              <div class="text-xs text-muted">반차 · 연차 미차감 (회사 포상)</div>
             </div>
           </label>
         </div>

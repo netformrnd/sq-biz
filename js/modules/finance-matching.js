@@ -1230,8 +1230,10 @@ const FinanceMatchingModule = {
     if (found && found.regNumber && !d.partnerRegNumber) d.partnerRegNumber = found.regNumber;
     d.updatedAt = new Date().toISOString();
     await DB.update('deposits', d);
+    // 별칭 학습: 이 입금자명 = 이 거래처 → 같은 입금자명의 모든 입금(과거·미래)이 거래처별 대사에서 자동 귀속
+    if (window.PartnerAlias && d.depositorName) { try { await PartnerAlias.learn(d.depositorName, partnerName); } catch (e) { /* 무시 */ } }
     await DB.log('UPDATE', 'deposit', depositId, `거래처 지정: ${partnerName}`);
-    Utils.showToast(`거래처 "${partnerName}" 지정됨`, 'success');
+    Utils.showToast(`거래처 "${partnerName}" 지정됨 (같은 입금자 전체 자동 적용)`, 'success');
     this._openDepositDetail(depositId);
   },
 

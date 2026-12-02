@@ -91,6 +91,24 @@ const ReceivablesModule = {
     const invById = {};
     invoices.forEach(i => { invById[String(i.id)] = i; });
 
+    // 입금자명 → 거래처명 별칭 (유일할 때만). "이경선 = 커널시스텍"처럼 지정하면 대사가 올바른 거래처로 묶음.
+    let _aliasRows = [];
+    try { _aliasRows = await DB.getAll('partnerAliases'); } catch (e) { /* 무시 */ }
+    const _aliasKey = (s) => (window.Utils && Utils.Dedup) ? Utils.Dedup.coreName(s) : (s || '').replace(/[\s()]/g, '').toLowerCase();
+    const _aliasByDep = {};   // depKey -> Set(거래처명)
+    for (const a of (_aliasRows || [])) {
+      if (!a || !a.depositKey || !a.companyName) continue;
+      (_aliasByDep[a.depositKey] = _aliasByDep[a.depositKey] || new Set()).add(String(a.companyName).trim());
+    }
+    // 입금의 귀속 거래처: 직접 지정(partnerCompanyName) > 유일 별칭 > 입금자명
+    const _depCustomer = (dep) => {
+      const assigned = (dep.partnerCompanyName || '').trim();
+      if (assigned) return assigned;
+      const set = _aliasByDep[_aliasKey(dep.depositorName)];
+      if (set && set.size === 1) return Array.from(set)[0];
+      return dep.depositorName;
+    };
+
     // 거래처별 집계
     // 이름 정규화 키: 괄호(전각/반각)·주식회사·유한회사·공백·기호 제거
     //  → 표기만 다른 같은 거래처를 하나로 합침 (예: '주식회사 커널시스텍' = '（주）커널시스텍' = '커널시스텍')
@@ -127,13 +145,15 @@ const ReceivablesModule = {
       rowOf(inv.partnerCompanyName).credit += Number(dep.amount) || 0;
       counted.add(String(dep.id));
     }
-    // 2) 미매칭 입금(세금계산서 안 붙음, 처리완료/현금영수증 제외) → 대변 (거래처=입금처)
+    // 2) 미매칭 입금 → 대변. 입금자명 대신 "귀속 거래처"(직접 지정/별칭)로 묶어 올바른 거래처에 반영.
     for (const dep of deposits) {
       if (counted.has(String(dep.id))) continue;
       if (dep.matchStatus === '매칭완료') continue;
-      if ((dep.actionRequired || '').startsWith('처리완료')) continue;
-      const r = rowOf(dep.depositorName);
-      r.credit += Number(dep.amount) || 0;
+      const customer = _depCustomer(dep);
+      const hasCustomer = customer && customer !== dep.depositorName;   // 거래처 지정/별칭됨
+      // 비매출(현금영수증·자사몰·카드사 등) 처리완료는 제외. 단, 거래처가 지정/별칭된 입금은 매출로 보고 포함.
+      if (!hasCustomer && (dep.actionRequired || '').startsWith('처리완료')) continue;
+      rowOf(customer).credit += Number(dep.amount) || 0;
     }
 
     let rows = Object.values(map)

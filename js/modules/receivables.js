@@ -145,10 +145,10 @@ const ReceivablesModule = {
       rowOf(inv.partnerCompanyName).credit += Number(dep.amount) || 0;
       counted.add(String(dep.id));
     }
-    // 2) 미매칭 입금 → 대변. 입금자명 대신 "귀속 거래처"(직접 지정/별칭)로 묶어 올바른 거래처에 반영.
+    // 2) 아직 안 잡힌 입금 → 대변. 입금자명 대신 "귀속 거래처"(직접 지정/별칭)로 묶어 올바른 거래처에 반영.
+    //    매칭완료여도 1·1.5단계에서 안 잡힌(연결 끊긴) 건은 여기서 거래처/별칭으로 귀속한다.
     for (const dep of deposits) {
       if (counted.has(String(dep.id))) continue;
-      if (dep.matchStatus === '매칭완료') continue;
       const customer = _depCustomer(dep);
       const hasCustomer = customer && customer !== dep.depositorName;   // 거래처 지정/별칭됨
       // 비매출(현금영수증·자사몰·카드사 등) 처리완료는 제외. 단, 거래처가 지정/별칭된 입금은 매출로 보고 포함.
